@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora IPv4</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f3;
+      --surface: #ffffff;
+      --surface2: #f0efeb;
+      --text: #1a1a18;
+      --text2: #5f5e5a;
+      --text3: #888780;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --accent: #185fa5;
+      --accent-bg: #e6f1fb;
+      --accent-text: #0c447c;
+      --warn-bg: #faeeda;
+      --warn-text: #633806;
+      --danger-bg: #fcebeb;
+      --danger-text: #791f1f;
+      --success-bg: #eaf3de;
+      --success-text: #3b6d11;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --mono: 'Courier New', Courier, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --surface: #252523;
+        --surface2: #2e2e2c;
+        --text: #f0efeb;
+        --text2: #b4b2a9;
+        --text3: #888780;
+        --border: rgba(255,255,255,0.1);
+        --border2: rgba(255,255,255,0.2);
+        --accent: #378add;
+        --accent-bg: #0c3a6a;
+        --accent-text: #b5d4f4;
+        --warn-bg: #412402;
+        --warn-text: #fac775;
+        --danger-bg: #3a1010;
+        --danger-text: #f7c1c1;
+        --success-bg: #173404;
+        --success-text: #c0dd97;
+      }
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 620px;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text2);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 15px;
+      font-family: var(--mono);
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(24, 95, 165, 0.15);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--text3);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+    }
+
+    button {
+      height: 42px;
+      padding: 0 22px;
+      font-size: 14px;
+      font-weight: 500;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:active { transform: scale(0.97); }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text3);
+      margin-bottom: 1rem;
+    }
+
+    .error {
+      font-size: 13px;
+      color: var(--danger-text);
+      background: var(--danger-bg);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .results { display: none; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text3);
+      margin-bottom: 12px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+
+    .badge-info    { background: var(--accent-bg);   color: var(--accent-text); }
+    .badge-warn    { background: var(--warn-bg);     color: var(--warn-text); }
+    .badge-danger  { background: var(--danger-bg);   color: var(--danger-text); }
+    .badge-success { background: var(--success-bg);  color: var(--success-text); }
+
+    .alert {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.5;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-left: 3px solid var(--warn-text);
+    }
+
+    .alert.danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-left-color: var(--danger-text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 3px;
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 500;
+      font-family: var(--mono);
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .metric-value.large {
+      font-size: 18px;
+    }
+
+    .range-metric {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-top: 10px;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+      .input-group { flex-direction: column; }
+      button { height: 42px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Calculadora IPv4</h1>
+    <p>Ingresa una dirección IPv4 con prefijo o máscara de subred</p>
+  </header>
+
+  <div class="input-group">
+    <input type="text" id="ipInput"
+      placeholder="ej: 192.168.1.10/24  o  10.0.0.1/255.0.0.0"
+      autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button onclick="calculate()">Calcular</button>
+  </div>
+  <p class="hint">Formatos aceptados: <strong>IP/prefijo</strong> (192.168.1.1/24) &nbsp;|&nbsp; <strong>IP/máscara</strong> (192.168.1.1/255.255.255.0)</p>
+  <div class="error" id="errMsg"></div>
+
+  <div class="results" id="results">
+
+    <div class="card" id="cardClass">
+      <div class="card-label">Clasificación</div>
+      <div class="badges">
+        <span id="badgeClass" class="badge badge-info"></span>
+        <span id="badgeScope" class="badge badge-success"></span>
+        <span id="badgeSpecial" class="badge" style="display:none"></span>
+      </div>
+      <div id="alertNote" class="alert" style="display:none"></div>
+    </div>
+
+    <div class="card" id="cardInfo">
+      <div class="card-label">Información de red</div>
+      <div class="grid">
+        <div class="metric">
+          <div class="metric-label">IP ingresada</div>
+          <div class="metric-value" id="rIp"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Prefijo</div>
+          <div class="metric-value" id="rPrefix"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Máscara de subred</div>
+          <div class="metric-value" id="rMask"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Hosts útiles</div>
+          <div class="metric-value large" id="rHosts"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Dirección de red</div>
+          <div class="metric-value" id="rNetwork"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Broadcast</div>
+          <div class="metric-value" id="rBroadcast"></div>
+        </div>
+      </div>
+      <div class="range-metric" id="rangeMetric">
+        <div class="metric-label">Rango de hosts asignables</div>
+        <div class="metric-value" id="rRange"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Calculadora IPv4 &mdash; Universidad El Bosque</footer>
+</div>
+
+<script>
+  function showError(msg) {
+    const el = document.getElementById('errMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+  }
+
+  function clearError() {
+    const el = document.getElementById('errMsg');
+    el.textContent = '';
+    el.style.display = 'none';
+  }
+
+  function parseInput(raw) {
+    raw = raw.trim();
+    if (!raw) return { err: 'Ingresa una dirección IP.' };
+
+    const slashCount = (raw.match(/\//g) || []).length;
+    if (slashCount !== 1) return { err: 'Formato inválido. Usa: IP/prefijo o IP/máscara.' };
+
+    const [ipStr, maskStr] = raw.split('/').map(s => s.trim());
+    if (!ipStr || !maskStr) return { err: 'Faltan datos. Asegúrate de incluir la IP y la máscara/prefijo.' };
+
+    // Validate IP
+    const octets = ipStr.split('.');
+    if (octets.length !== 4) return { err: 'La IP debe tener exactamente 4 octetos separados por puntos.' };
+    for (let i = 0; i < 4; i++) {
+      const raw = octets[i];
+      if (!/^\d+$/.test(raw)) return { err: `Octeto ${i+1} de la IP no es numérico: "${raw}".` };
+      if (raw.length > 1 && raw[0] === '0') return { err: `Octeto ${i+1} no puede tener ceros a la izquierda.` };
+      const n = parseInt(raw, 10);
+      if (n < 0 || n > 255) return { err: `Octeto ${i+1} fuera de rango (0-255): ${n}.` };
+    }
+    const ip = octets.map(o => parseInt(o, 10));
+
+    // Validate mask/prefix
+    let prefix;
+    if (/^\d+$/.test(maskStr)) {
+      prefix = parseInt(maskStr, 10);
+      if (prefix < 0 || prefix > 32) return { err: 'El prefijo debe ser un número entre 0 y 32.' };
+    } else {
+      const mOcts = maskStr.split('.');
+      if (mOcts.length !== 4) return { err: 'La máscara debe tener 4 octetos (ej: 255.255.255.0).' };
+      for (let i = 0; i < 4; i++) {
+        if (!/^\d+$/.test(mOcts[i])) return { err: `Octeto ${i+1} de la máscara no es numérico.` };
+        const n = parseInt(mOcts[i], 10);
+        if (n < 0 || n > 255) return { err: `Octeto ${i+1} de la máscara fuera de rango.` };
+      }
+      const mNums = mOcts.map(o => parseInt(o, 10));
+      const mBin = mNums.map(o => o.toString(2).padStart(8, '0')).join('');
+      if (!/^1*0*$/.test(mBin)) return { err: 'Máscara inválida: los bits 1 deben ser contiguos y preceder a los bits 0.' };
+      prefix = (mBin.match(/1/g) || []).length;
+    }
+
+    return { ip, prefix };
+  }
+
+  function u32(n) { return n >>> 0; }
+
+  function toOctets(n) {
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  }
+
+  function fmt(arr) { return arr.join('.'); }
+
+  function getClass(first) {
+    if (first < 128) return 'A';
+    if (first < 192) return 'B';
+    if (first < 224) return 'C';
+    if (first < 240) return 'D';
+    return 'E';
+  }
+
+  function isPrivate(ip) {
+    const [a, b] = ip;
+    if (a === 10) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+
+  function calculate() {
+    clearError();
+    const raw = document.getElementById('ipInput').value;
+    const parsed = parseInput(raw);
+
+    if (parsed.err) { showError(parsed.err); return; }
+
+    const { ip, prefix } = parsed;
+    const ipNum   = u32((ip[0] << 24) | (ip[1] << 16) | (ip[2] << 8) | ip[3]);
+    const maskNum = prefix === 0 ? 0 : u32(0xFFFFFFFF << (32 - prefix));
+    const netNum  = u32(ipNum & maskNum);
+    const bcNum   = u32(netNum | u32(~maskNum));
+
+    const cls = getClass(ip[0]);
+
+    // Fill basic fields
+    document.getElementById('rIp').textContent      = fmt(ip);
+    document.getElementById('rPrefix').textContent  = '/' + prefix;
+    document.getElementById('rMask').textContent    = fmt(toOctets(maskNum));
+    document.getElementById('rNetwork').textContent = fmt(toOctets(netNum));
+    document.getElementById('rBroadcast').textContent = fmt(toOctets(bcNum));
+
+    // Badge class
+    const badgeClass   = document.getElementById('badgeClass');
+    const badgeScope   = document.getElementById('badgeScope');
+    const badgeSpecial = document.getElementById('badgeSpecial');
+    const alertNote    = document.getElementById('alertNote');
+    const rangeMetric  = document.getElementById('rangeMetric');
+
+    badgeClass.textContent = 'Clase ' + cls;
+    badgeSpecial.style.display = 'none';
+    alertNote.style.display    = 'none';
+    alertNote.className        = 'alert';
+    rangeMetric.style.display  = '';
+
+    // Class D
+    if (cls === 'D') {
+      badgeClass.className = 'badge badge-danger';
+      badgeScope.textContent = 'Multicast';
+      badgeScope.className   = 'badge badge-danger';
+      badgeSpecial.style.display = 'none';
+      alertNote.style.display = 'block';
+      alertNote.className = 'alert danger';
+      alertNote.textContent = 'Clase D (224.0.0.0 – 239.255.255.255): reservada para multicast. No tiene red, broadcast ni hosts asignables de forma convencional.';
+      document.getElementById('rNetwork').textContent   = 'N/A';
+      document.getElementById('rBroadcast').textContent = 'N/A';
+      document.getElementById('rHosts').textContent     = 'N/A';
+      document.getElementById('rRange').textContent     = 'N/A';
+      document.getElementById('results').style.display  = 'block';
+      return;
+    }
+
+    // Class E
+    if (cls === 'E') {
+      badgeClass.className = 'badge badge-danger';
+      badgeScope.textContent = 'Experimental';
+      badgeScope.className   = 'badge badge-danger';
+      alertNote.style.display = 'block';
+      alertNote.className = 'alert danger';
+      alertNote.textContent = 'Clase E (240.0.0.0 – 255.255.255.255): reservada para uso experimental. No se usa en redes de producción.';
+      document.getElementById('rNetwork').textContent   = 'N/A';
+      document.getElementById('rBroadcast').textContent = 'N/A';
+      document.getElementById('rHosts').textContent     = 'N/A';
+      document.getElementById('rRange').textContent     = 'N/A';
+      document.getElementById('results').style.display  = 'block';
+      return;
+    }
+
+    badgeClass.className = 'badge badge-info';
+
+    // Loopback
+    if (ip[0] === 127) {
+      badgeScope.textContent = 'Loopback';
+      badgeScope.className   = 'badge badge-warn';
+      alertNote.style.display = 'block';
+      alertNote.textContent = 'Dirección de loopback (127.0.0.0/8). Reservada para comunicación interna del host. No es enrutable.';
+    } else if (ip[0] === 169 && ip[1] === 254) {
+      badgeScope.textContent = 'Link-local';
+      badgeScope.className   = 'badge badge-warn';
+      alertNote.style.display = 'block';
+      alertNote.textContent = 'Dirección link-local (169.254.0.0/16). Asignada automáticamente cuando no hay DHCP (APIPA). No es enrutable.';
+    } else if (isPrivate(ip)) {
+      badgeScope.textContent = 'Privada';
+      badgeScope.className   = 'badge badge-warn';
+    } else {
+      badgeScope.textContent = 'Pública';
+      badgeScope.className   = 'badge badge-success';
+    }
+
+    // /32
+    if (prefix === 32) {
+      badgeSpecial.style.display = 'inline-block';
+      badgeSpecial.textContent   = '/32 Host único';
+      badgeSpecial.className     = 'badge badge-warn';
+      alertNote.style.display    = 'block';
+      alertNote.textContent      = '/32: Máscara de host único. La IP es la única dirección; no hay red ni broadcast separados.';
+      document.getElementById('rBroadcast').textContent = fmt(ip);
+      document.getElementById('rHosts').textContent     = '1';
+      document.getElementById('rRange').textContent     = fmt(ip) + ' (solo este host)';
+      document.getElementById('results').style.display  = 'block';
+      return;
+    }
+
+    // /31
+    if (prefix === 31) {
+      badgeSpecial.style.display = 'inline-block';
+      badgeSpecial.textContent   = '/31 Punto a punto';
+      badgeSpecial.className     = 'badge badge-warn';
+      alertNote.style.display    = 'block';
+      alertNote.textContent      = '/31 (RFC 3021): Enlace punto a punto. No existe broadcast ni dirección de red dedicada; ambas IPs son asignables a interfaces.';
+      document.getElementById('rBroadcast').textContent = 'N/A (P2P)';
+      document.getElementById('rHosts').textContent     = '2';
+      document.getElementById('rRange').textContent     = fmt(toOctets(netNum)) + ' – ' + fmt(toOctets(u32(netNum | 1)));
+      document.getElementById('results').style.display  = 'block';
+      return;
+    }
+
+    // Normal case
+    const hostBits = 32 - prefix;
+    const usable   = Math.max(0, Math.pow(2, hostBits) - 2);
+    document.getElementById('rHosts').textContent = usable.toLocaleString('es-CO');
+
+    if (usable > 0) {
+      const firstHost = fmt(toOctets(u32(netNum + 1)));
+      const lastHost  = fmt(toOctets(u32(bcNum - 1)));
+      document.getElementById('rRange').textContent = firstHost + ' – ' + lastHost;
+    } else {
+      document.getElementById('rRange').textContent = 'Sin hosts asignables';
+      rangeMetric.style.display = 'none';
+    }
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  document.getElementById('ipInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
